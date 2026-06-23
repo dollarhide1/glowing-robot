@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Start Here - Nursing School Budget Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:linear-gradient(160deg,#e9eff8,#d4e0f1 55%,#c2d3ea);min-height:100vh;padding:32px 16px 48px;color:#353a41;line-height:1.6}
+.container{max-width:720px;margin:0 auto}
+.card{background:#fff;border-radius:20px;border:1px solid #c5d5ec;padding:32px;box-shadow:0 12px 40px -12px rgba(75,102,148,.25)}
+@media(min-width:768px){.card{padding:48px}}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;background:#eff3fa;border:1px solid #c5d5ec;border-radius:9999px;margin-bottom:20px;font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#5a78ad;font-weight:600}
+.badge svg{width:13px;height:13px;fill:#dba398}
+h1{font-family:'Fraunces',Georgia,serif;font-size:38px;color:#353a41;font-weight:600;line-height:1.15;margin-bottom:12px}
+h1 em{color:#5a78ad;font-style:italic}
+.lead{font-size:16px;color:#565c66;margin-bottom:28px}
+.cta{display:inline-flex;align-items:center;gap:10px;padding:14px 28px;background:#5a78ad;color:#fff;text-decoration:none;border-radius:12px;font-size:16px;font-weight:600;box-shadow:0 8px 20px -6px rgba(90,120,173,.5)}
+.cta svg{width:18px;height:18px}
+.section{margin-top:40px}
+.section-title{font-family:'Fraunces',Georgia,serif;font-size:22px;font-weight:600;color:#353a41;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.section-title svg{width:20px;height:20px;color:#5a78ad}
+.included{list-style:none;display:grid;gap:10px}
+.included li{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;background:#eff3fa;border:1px solid #dee7f4;border-radius:10px}
+.included .file{font-family:'Fraunces',Georgia,serif;font-weight:600;color:#4b6694;font-size:15px;min-width:130px}
+.included .desc{font-size:14px;color:#565c66}
+.steps{list-style:none;counter-reset:step}
+.steps li{counter-increment:step;display:grid;grid-template-columns:40px 1fr;gap:14px;padding:14px 0;border-bottom:1px dashed #c5d5ec}
+.steps li:last-child{border-bottom:none}
+.steps li::before{content:counter(step);font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:24px;color:#5a78ad}
+.steps h3{font-size:16px;font-weight:600;color:#353a41;margin-bottom:3px}
+.steps p{font-size:14px;color:#565c66}
+.tip{margin-top:28px;background:#fbf2f0;border:1px solid #f0c4bb;border-radius:10px;padding:18px 20px;position:relative}
+.tip::before{content:'Good to know';position:absolute;top:-10px;left:16px;background:#5a78ad;color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.18em;padding:4px 10px;border-radius:4px;font-weight:600}
+.tip p{font-size:13.5px;color:#434851}.tip p+p{margin-top:8px}
+.footer{margin-top:36px;padding-top:24px;border-top:1px solid #dee7f4;font-size:13px;color:#6d737e;text-align:center}
+.footer strong{color:#5a78ad}
+</style></head>
+<body><div class="container"><div class="card">
+<div class="badge"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9C1 9 2.5 5 6 5c2 0 3.5 1 4.5 2.5C11.5 6 13 5 15 5c3.5 0 5 4 3.5 7-2.5 4.5-9.5 9-9.5 9z"/></svg>Thank you for your purchase</div>
+<h1>Welcome to your <em>Budget Planner</em></h1>
+<p class="lead">You're all set. This is a simple, private tool to map out the real cost of nursing school - semester by semester. Click below to open it; everything runs right in your browser.</p>
+<a class="cta" href="index.html">Open the Planner <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+<div class="section"><div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>What's included</div>
+<ul class="included">
+<li><span class="file">index.html</span><span class="desc">The budget planner - open this to start.</span></li>
+<li><span class="file">START-HERE.html</span><span class="desc">This welcome page you're reading now.</span></li>
+<li><span class="file">README.txt</span><span class="desc">Quick instructions in plain text.</span></li>
+<li><span class="file">LICENSE.txt</span><span class="desc">Terms of use for your copy.</span></li>
+</ul></div>
+<div class="section"><div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>How to use it</div>
+<ol class="steps">
+<li><div><h3>Unzip the folder</h3><p>Save the downloaded folder anywhere, then unzip it so all four files sit together.</p></div></li>
+<li><div><h3>Open the planner</h3><p>Double-click <strong>index.html</strong> - it opens in any web browser. No internet or installation needed.</p></div></li>
+<li><div><h3>Fill in your numbers</h3><p>Set your number of semesters, then enter costs and income. Totals update live, and you can pick any of six color themes.</p></div></li>
+<li><div><h3>Save &amp; export</h3><p>Use <strong>Save</strong> to keep a backup file, and <strong>Export to Excel</strong> for a spreadsheet you can open in Excel, Google Sheets, or Numbers.</p></div></li>
+</ol></div>
+<div class="tip"><p><strong>Your data stays private.</strong> Everything you type lives only in your browser on your own computer - nothing is uploaded or shared.</p>
+<p>Want to keep your work? Click <strong>Save</strong> before closing or before using <strong>Clear</strong>, and store the downloaded .json file somewhere safe.</p></div>
+<div class="footer">Made for future nurses. <strong>Best of luck with your program!</strong></div>
+</div></div></body></html>

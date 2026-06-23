@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Payhip Bundle Builder</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --slate-200: #e1e4e9; --slate-400: #9ba1ab; --slate-500: #6d737e;
+    --slate-600: #565c66; --slate-700: #434851; --slate-800: #353a41;
+    --peri-50: #eff3fa; --peri-100: #dee7f4; --peri-200: #c5d5ec;
+    --peri-300: #9bb4dd; --peri-600: #6c8bc0; --peri-700: #5a78ad; --peri-800: #4b6694;
+    --coral-500: #dba398;
+  }
+  body {
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    background: linear-gradient(160deg, #e9eff8 0%, #d4e0f1 55%, #c2d3ea 100%);
+    background-attachment: fixed;
+    min-height: 100vh; padding: 32px 16px 56px; color: var(--slate-800); line-height: 1.55;
+  }
+  .container { max-width: 640px; margin: 0 auto; }
+  .card {
+    background: white; border-radius: 20px; border: 1px solid var(--peri-200);
+    padding: 28px; box-shadow: 0 12px 40px -12px rgba(75,102,148,0.25);
+  }
+  @media (min-width: 768px) { .card { padding: 40px; } }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px;
+    background: var(--peri-50); border: 1px solid var(--peri-200); border-radius: 9999px;
+    margin-bottom: 16px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em;
+    color: var(--peri-700); font-weight: 600;
+  }
+  .badge svg { width: 13px; height: 13px; }
+  h1 {
+    font-family: Georgia, serif; font-size: 28px; font-weight: 600;
+    color: var(--slate-800); margin-bottom: 8px; letter-spacing: -0.01em;
+  }
+  .lead { font-size: 15px; color: var(--slate-600); margin-bottom: 24px; }
+
+  .filelist { list-style: none; display: grid; gap: 8px; margin-bottom: 24px; }
+  .filerow {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    background: var(--peri-50); border: 1px solid var(--peri-100); border-radius: 10px;
+    font-size: 14px;
+  }
+  .filerow .check {
+    width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--peri-300); color: white;
+  }
+  .filerow .check svg { width: 13px; height: 13px; }
+  .filerow.pending .check { background: var(--slate-200); color: var(--slate-400); }
+  .filerow .fname { font-family: Georgia, serif; font-weight: 600; color: var(--peri-800); }
+  .filerow .fnote { color: var(--slate-500); font-size: 13px; margin-left: auto; }
+
+  .drop {
+    border: 2px dashed var(--peri-300); border-radius: 14px; padding: 28px 20px;
+    text-align: center; background: var(--peri-50); cursor: pointer; transition: all 0.15s;
+    margin-bottom: 20px;
+  }
+  .drop:hover, .drop.over { background: var(--peri-100); border-color: var(--peri-600); }
+  .drop svg.up { width: 34px; height: 34px; color: var(--peri-600); margin-bottom: 8px; }
+  .drop .dtitle { font-size: 15px; font-weight: 600; color: var(--slate-700); margin-bottom: 4px; }
+  .drop .dsub { font-size: 13px; color: var(--slate-500); }
+  .drop.loaded { border-style: solid; border-color: var(--peri-600); background: var(--peri-100); }
+  #fileInput { display: none; }
+
+  .btn {
+    width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 15px; border: none; border-radius: 12px; font-family: inherit; font-size: 16px;
+    font-weight: 600; cursor: pointer; transition: all 0.15s; background: var(--peri-700); color: white;
+    box-shadow: 0 8px 20px -6px rgba(90,120,173,0.5);
+  }
+  .btn:hover:not(:disabled) { background: var(--peri-800); transform: translateY(-2px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .btn svg { width: 18px; height: 18px; }
+
+  .status { margin-top: 16px; font-size: 13.5px; text-align: center; min-height: 20px; }
+  .status.ok { color: var(--peri-700); font-weight: 600; }
+  .status.warn { color: #9a6a3f; }
+
+  .hint {
+    margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--peri-100);
+    font-size: 13px; color: var(--slate-500); line-height: 1.6;
+  }
+  .hint strong { color: var(--peri-700); }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        Payhip Bundle Builder
+      </div>
+      <h1>Build your product .zip</h1>
+      <p class="lead">The instructions and license files are already included. Just add your planner file below, then download the finished zip to upload to Payhip.</p>
+
+      <ul class="filelist">
+        <li class="filerow"><span class="check" id="c-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span class="fname">START-HERE.html</span><span class="fnote">included</span></li>
+        <li class="filerow"><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span class="fname">README.txt</span><span class="fnote">included</span></li>
+        <li class="filerow"><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span class="fname">LICENSE.txt</span><span class="fnote">included</span></li>
+        <li class="filerow pending" id="row-index"><span class="check" id="c-index"></span><span class="fname">index.html</span><span class="fnote" id="index-note">add yours below</span></li>
+      </ul>
+
+      <div class="drop" id="drop">
+        <svg class="up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div class="dtitle" id="drop-title">Drag your planner file here</div>
+        <div class="dsub" id="drop-sub">or click to choose it (it'll be saved as index.html)</div>
+      </div>
+      <input type="file" id="fileInput" accept=".html,.htm" />
+
+      <button class="btn" id="buildBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download Payhip Bundle (.zip)
+      </button>
+      <div class="status" id="status"></div>
+
+      <div class="hint">
+        <strong>For Payhip:</strong> upload the downloaded <code>.zip</code> as your product file.<br>
+        <strong>For GitHub:</strong> don't upload the zip — unzip it first, then drag <code>index.html</code> into GitHub's uploader.
+      </div>
+    </div>
+  </div>
+
+<script>
+  const README = `NURSING SCHOOL BUDGET PLANNER
+Thank you for your purchase!
+
+WHAT'S INCLUDED
+- index.html .......... The budget planner (open this in any web browser)
+- START-HERE.html ..... A welcome page with instructions
+- README.txt .......... This file
+- LICENSE.txt ......... Terms of use
+
+HOW TO USE
+1. Unzip this folder anywhere on your computer.
+2. Double-click "START-HERE.html" (or "index.html") to open it in your
+   browser. No internet connection or installation is required.
+3. Set your number of semesters, then fill in your costs and income.
+4. Use "Save" to keep a backup .json file, and "Export to Excel" to get
+   a formatted spreadsheet.
+
+TIPS
+- Your data lives only in your browser. Nothing is uploaded anywhere.
+- Use the color theme swatches to choose a palette you like.
+- Click "Save" before using "Clear" if you want to keep your numbers.
+
+WORKS WITH
+Chrome, Safari, Edge, and Firefox on Windows, Mac, or Chromebook.
+Excel exports open in Excel, Google Sheets, and Apple Numbers.
+
+This planner is a budgeting aid, not financial advice.
+
+Questions? Reach out through my Payhip store page.`;
+
+  const LICENSE = `NURSING SCHOOL BUDGET PLANNER - LICENSE
+
+This product is licensed for personal use.
+
+YOU MAY:
+- Use this planner for your own personal budgeting.
+- Save and export copies of your own data.
+
+YOU MAY NOT:
+- Resell, redistribute, or share the files.
+- List the planner for sale or claim it as your own work.
+
+This product is provided "as is," without warranty of any kind, and is a
+budgeting aid rather than financial advice.
+
+(c) [YEAR] [YOUR NAME OR STORE NAME]. All rights reserved.`;
+
+  const START_HERE = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Start Here - Nursing School Budget Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:linear-gradient(160deg,#e9eff8,#d4e0f1 55%,#c2d3ea);min-height:100vh;padding:32px 16px 48px;color:#353a41;line-height:1.6}
+.container{max-width:720px;margin:0 auto}
+.card{background:#fff;border-radius:20px;border:1px solid #c5d5ec;padding:32px;box-shadow:0 12px 40px -12px rgba(75,102,148,.25)}
+@media(min-width:768px){.card{padding:48px}}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;background:#eff3fa;border:1px solid #c5d5ec;border-radius:9999px;margin-bottom:20px;font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#5a78ad;font-weight:600}
+.badge svg{width:13px;height:13px;fill:#dba398}
+h1{font-family:'Fraunces',Georgia,serif;font-size:38px;color:#353a41;font-weight:600;line-height:1.15;margin-bottom:12px}
+h1 em{color:#5a78ad;font-style:italic}
+.lead{font-size:16px;color:#565c66;margin-bottom:28px}
+.cta{display:inline-flex;align-items:center;gap:10px;padding:14px 28px;background:#5a78ad;color:#fff;text-decoration:none;border-radius:12px;font-size:16px;font-weight:600;box-shadow:0 8px 20px -6px rgba(90,120,173,.5)}
+.cta svg{width:18px;height:18px}
+.section{margin-top:40px}
+.section-title{font-family:'Fraunces',Georgia,serif;font-size:22px;font-weight:600;color:#353a41;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.section-title svg{width:20px;height:20px;color:#5a78ad}
+.included{list-style:none;display:grid;gap:10px}
+.included li{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;background:#eff3fa;border:1px solid #dee7f4;border-radius:10px}
+.included .file{font-family:'Fraunces',Georgia,serif;font-weight:600;color:#4b6694;font-size:15px;min-width:130px}
+.included .desc{font-size:14px;color:#565c66}
+.steps{list-style:none;counter-reset:step}
+.steps li{counter-increment:step;display:grid;grid-template-columns:40px 1fr;gap:14px;padding:14px 0;border-bottom:1px dashed #c5d5ec}
+.steps li:last-child{border-bottom:none}
+.steps li::before{content:counter(step);font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:24px;color:#5a78ad}
+.steps h3{font-size:16px;font-weight:600;color:#353a41;margin-bottom:3px}
+.steps p{font-size:14px;color:#565c66}
+.tip{margin-top:28px;background:#fbf2f0;border:1px solid #f0c4bb;border-radius:10px;padding:18px 20px;position:relative}
+.tip::before{content:'Good to know';position:absolute;top:-10px;left:16px;background:#5a78ad;color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.18em;padding:4px 10px;border-radius:4px;font-weight:600}
+.tip p{font-size:13.5px;color:#434851}.tip p+p{margin-top:8px}
+.footer{margin-top:36px;padding-top:24px;border-top:1px solid #dee7f4;font-size:13px;color:#6d737e;text-align:center}
+.footer strong{color:#5a78ad}
+</style></head>
+<body><div class="container"><div class="card">
+<div class="badge"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9C1 9 2.5 5 6 5c2 0 3.5 1 4.5 2.5C11.5 6 13 5 15 5c3.5 0 5 4 3.5 7-2.5 4.5-9.5 9-9.5 9z"/></svg>Thank you for your purchase</div>
+<h1>Welcome to your <em>Budget Planner</em></h1>
+<p class="lead">You're all set. This is a simple, private tool to map out the real cost of nursing school - semester by semester. Click below to open it; everything runs right in your browser.</p>
+<a class="cta" href="index.html">Open the Planner <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+<div class="section"><div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>What's included</div>
+<ul class="included">
+<li><span class="file">index.html</span><span class="desc">The budget planner - open this to start.</span></li>
+<li><span class="file">START-HERE.html</span><span class="desc">This welcome page you're reading now.</span></li>
+<li><span class="file">README.txt</span><span class="desc">Quick instructions in plain text.</span></li>
+<li><span class="file">LICENSE.txt</span><span class="desc">Terms of use for your copy.</span></li>
+</ul></div>
+<div class="section"><div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>How to use it</div>
+<ol class="steps">
+<li><div><h3>Unzip the folder</h3><p>Save the downloaded folder anywhere, then unzip it so all four files sit together.</p></div></li>
+<li><div><h3>Open the planner</h3><p>Double-click <strong>index.html</strong> - it opens in any web browser. No internet or installation needed.</p></div></li>
+<li><div><h3>Fill in your numbers</h3><p>Set your number of semesters, then enter costs and income. Totals update live, and you can pick any of six color themes.</p></div></li>
+<li><div><h3>Save &amp; export</h3><p>Use <strong>Save</strong> to keep a backup file, and <strong>Export to Excel</strong> for a spreadsheet you can open in Excel, Google Sheets, or Numbers.</p></div></li>
+</ol></div>
+<div class="tip"><p><strong>Your data stays private.</strong> Everything you type lives only in your browser on your own computer - nothing is uploaded or shared.</p>
+<p>Want to keep your work? Click <strong>Save</strong> before closing or before using <strong>Clear</strong>, and store the downloaded .json file somewhere safe.</p></div>
+<div class="footer">Made for future nurses. <strong>Best of luck with your program!</strong></div>
+</div></div></body></html>`;
+
+  let plannerContent = null;
+
+  const drop = document.getElementById('drop');
+  const fileInput = document.getElementById('fileInput');
+  const buildBtn = document.getElementById('buildBtn');
+  const statusEl = document.getElementById('status');
+
+  function setStatus(msg, cls) {
+    statusEl.textContent = msg || '';
+    statusEl.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    if (!/\.html?$/i.test(file.name)) {
+      setStatus('Please choose an .html file (your planner).', 'warn');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+      plannerContent = e.target.result;
+      drop.classList.add('loaded');
+      document.getElementById('drop-title').textContent = 'Planner added ✓';
+      document.getElementById('drop-sub').textContent = file.name + ' — saved as index.html (click to swap)';
+      const row = document.getElementById('row-index');
+      row.classList.remove('pending');
+      document.getElementById('c-index').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      document.getElementById('index-note').textContent = 'ready';
+      buildBtn.disabled = false;
+      setStatus('');
+    };
+    reader.onerror = () => setStatus('Could not read that file. Try again.', 'warn');
+    reader.readAsText(file);
+  }
+
+  drop.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+  ['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'dragend'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', e => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+
+  buildBtn.addEventListener('click', async () => {
+    if (!plannerContent) { setStatus('Add your planner file first.', 'warn'); return; }
+    if (typeof JSZip === 'undefined') { setStatus('Zip library still loading — try again in a second.', 'warn'); return; }
+    setStatus('Building your zip…');
+    try {
+      const zip = new JSZip();
+      const folder = zip.folder('Nursing-School-Budget-Planner');
+      folder.file('index.html', plannerContent);
+      folder.file('START-HERE.html', START_HERE);
+      folder.file('README.txt', README);
+      folder.file('LICENSE.txt', LICENSE);
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Nursing-School-Budget-Planner.zip';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus('Done! Your zip downloaded — upload it to Payhip as the product file.', 'ok');
+    } catch (err) {
+      setStatus('Something went wrong building the zip. Please try again.', 'warn');
+    }
+  });
+</script>
+</body>
+</html>
